@@ -1,20 +1,14 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight } from "lucide-react";
 
-// The real AiSearchBar drags the whole assist stack (ai + @ai-sdk/react,
-// markdown renderer, zod, lottie) into the bundle — none of which a visitor
-// needs until they actually reach for the bar. This wrapper renders a
-// markup-identical collapsed pill immediately and swaps in the real component
-// on the first user gesture (or after idle), so the heavy chunks never block
-// the initial page load.
-const AiSearchBarImpl = dynamic(
-  () => import("./ai-chat").then((m) => ({ default: m.AiSearchBar })),
-  { ssr: false },
-);
+type AssistBar = typeof import("./ai-chat").AiSearchBar;
+
+function loadAssist() {
+  return import("./ai-chat");
+}
 
 function useNearBottom(threshold = 100) {
   const [nearBottom, setNearBottom] = useState(false);
@@ -35,14 +29,40 @@ function useNearBottom(threshold = 100) {
   return nearBottom;
 }
 
-/** Collapsed pill lookalike shown until the real search bar loads. */
-function CollapsedPill({ onIntent }: { onIntent: () => void }) {
+// Keep the same native input while the visitor types, even on a slow
+// connection. Only swap to the full widget after an explicit submit/open.
+function CollapsedPill({ onOpen }: { onOpen: (bar: AssistBar, text: string) => void }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [opening, setOpening] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [mounted, setMounted] = useState(false);
   const nearBottom = useNearBottom(150);
 
   useEffect(() => {
     setMounted(true);
+    function focusShortcut(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key === "i") {
+        event.preventDefault();
+        inputRef.current?.focus();
+      }
+    }
+    document.addEventListener("keydown", focusShortcut);
+    return () => document.removeEventListener("keydown", focusShortcut);
   }, []);
+
+  async function open() {
+    if (opening) return;
+    const text = inputRef.current?.value ?? "";
+    setOpening(true);
+    setFailed(false);
+    try {
+      const { AiSearchBar } = await loadAssist();
+      onOpen(AiSearchBar, text);
+    } catch {
+      setOpening(false);
+      setFailed(true);
+    }
+  }
 
   if (!mounted) return null;
 
@@ -61,21 +81,30 @@ function CollapsedPill({ onIntent }: { onIntent: () => void }) {
         <div className="flex items-center gap-2 px-5 py-2.5">
           <input
             type="text"
-            onFocus={onIntent}
+            ref={inputRef}
+            readOnly={opening}
+            onFocus={() => { void loadAssist().catch(() => {}); }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing && event.currentTarget.value.trim()) {
+                void open();
+              }
+            }}
             placeholder="Ask Ciao!"
             className="ai-chat-input ai-pill-input flex-1 bg-transparent text-[13px] outline-none"
           />
           <div className="flex items-center gap-1.5">
+            {failed && <span role="alert" className="text-xs">Retry</span>}
             <kbd className="ai-pill-kbd hidden items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] sm:flex">
               Ctrl+I
             </kbd>
             <button
               type="button"
-              onClick={onIntent}
+              disabled={opening}
+              onClick={open}
               aria-label="Ask Ciao!"
               className="ai-pill-btn flex size-7 items-center justify-center rounded-full transition-colors"
             >
-              <ArrowRight className="size-3.5" />
+              {opening ? "…" : <ArrowRight className="size-3.5" />}
             </button>
           </div>
         </div>
@@ -86,64 +115,7 @@ function CollapsedPill({ onIntent }: { onIntent: () => void }) {
 }
 
 export function LazyAiSearchBar() {
-  const [ready, setReady] = useState(false);
-  const pendingFocus = useRef(false);
-
-  useEffect(() => {
-    if (ready) return;
-
-    let idleHandle: number | undefined;
-    let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
-
-    const activate = () => {
-      cleanup();
-      setReady(true);
-    };
-
-    const opts: AddEventListenerOptions = { once: true, passive: true };
-    window.addEventListener("pointermove", activate, opts);
-    window.addEventListener("touchstart", activate, opts);
-    window.addEventListener("keydown", activate, opts);
-    window.addEventListener("scroll", activate, opts);
-
-    if ("requestIdleCallback" in window) {
-      idleHandle = window.requestIdleCallback(activate, { timeout: 4000 });
-    } else {
-      timeoutHandle = setTimeout(activate, 3500);
-    }
-
-    function cleanup() {
-      window.removeEventListener("pointermove", activate);
-      window.removeEventListener("touchstart", activate);
-      window.removeEventListener("keydown", activate);
-      window.removeEventListener("scroll", activate);
-      if (idleHandle !== undefined) window.cancelIdleCallback(idleHandle);
-      if (timeoutHandle !== undefined) clearTimeout(timeoutHandle);
-    }
-
-    return cleanup;
-  }, [ready]);
-
-  // If the visitor focused the placeholder before the real bar arrived, hand
-  // focus over so their keystrokes land in the real input.
-  useEffect(() => {
-    if (!ready || !pendingFocus.current) return;
-    const id = setTimeout(() => {
-      document.querySelector<HTMLInputElement>(".ai-pill-input")?.focus();
-    }, 50);
-    return () => clearTimeout(id);
-  }, [ready]);
-
-  if (!ready) {
-    return (
-      <CollapsedPill
-        onIntent={() => {
-          pendingFocus.current = true;
-          setReady(true);
-        }}
-      />
-    );
-  }
-
-  return <AiSearchBarImpl />;
+  const [active, setActive] = useState<{ Bar: AssistBar; text: string } | null>(null);
+  if (active) return <active.Bar initialInput={active.text} />;
+  return <CollapsedPill onOpen={(Bar, text) => setActive({ Bar, text })} />;
 }

@@ -78,7 +78,7 @@ export function LandingHeader() {
         }
       ` }} />
 
-      <Link href="/" aria-label="Ciao! home" className="flex shrink-0 items-center gap-2">
+      <Link href="/" prefetch={false} aria-label="Ciao! home" className="flex shrink-0 items-center gap-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={theme === "dark" ? "/ciao-sparkle-dark.svg" : "/ciao-sparkle.svg"}
@@ -88,7 +88,9 @@ export function LandingHeader() {
         />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/ciao-text.png"
+          src="/ciao-wordmark-v1.webp"
+          width={200}
+          height={91}
           alt="Ciao!"
           className="h-7 w-auto sm:h-9"
           style={{
@@ -129,6 +131,7 @@ export function LandingHeader() {
           <BookIcon />
         </a>
         <Link
+          prefetch={isSignedIn ? null : false}
           href={routes.chat}
           className="clay-button-hover flex h-10 w-10 items-center justify-center rounded-full border border-(--line-strong) bg-(--surface-panel-strong) text-(--ink) shadow-(--shadow-soft) sm:h-11 sm:w-11"
           aria-label="Open the Ciao app"

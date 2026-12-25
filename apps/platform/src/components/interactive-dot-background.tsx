@@ -47,7 +47,6 @@ export function InteractiveDotBackground() {
     const current = { x: -400, y: -400 };
     const velocity = { x: 0, y: 0 };
     let rafId: number | null = null;
-    let lastMoveAt = 0;
     let clickBurst = 0;
 
     function updateClipPath(trailX: number, trailY: number, dx: number, dy: number) {
@@ -98,9 +97,8 @@ export function InteractiveDotBackground() {
         Math.abs(velocity.x) > 0.04 ||
         Math.abs(velocity.y) > 0.04;
       const burstActive = clickBurst > 0.5;
-      const recentlyActive = performance.now() - lastMoveAt < 7000;
 
-      if (stillMoving || burstActive || recentlyActive) {
+      if (stillMoving || burstActive) {
         rafId = window.requestAnimationFrame(paint);
       } else {
         rafId = null;
@@ -116,7 +114,6 @@ export function InteractiveDotBackground() {
     function handlePointerMove(event: PointerEvent) {
       target.x = event.clientX - elemLeft;
       target.y = event.clientY - elemTop;
-      lastMoveAt = performance.now();
       backgroundElement.dataset.pointer = "active";
       ensureLoop();
     }
@@ -124,7 +121,6 @@ export function InteractiveDotBackground() {
     function handlePointerDown(event: PointerEvent) {
       target.x = event.clientX - elemLeft;
       target.y = event.clientY - elemTop;
-      lastMoveAt = performance.now();
       backgroundElement.dataset.pointer = "active";
       clickBurst = baseRadius * 1.1;
       ensureLoop();
