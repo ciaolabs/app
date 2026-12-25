@@ -12,7 +12,8 @@ import "./globals.css";
 
 const uncutSans = localFont({
   src: "../fonts/UncutSans-Variable.woff2",
-  variable: "--font-body",
+  variable: "--font-uncut-full",
+  preload: false,
   display: "swap",
 });
 
