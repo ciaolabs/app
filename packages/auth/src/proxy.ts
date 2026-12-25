@@ -21,7 +21,7 @@ function sessionCookieName() {
   return process.env.WORKOS_COOKIE_NAME || "wos-session";
 }
 
-export function makeAuthProxy() {
+export function makeAuthProxy(getRedirectUri?: (request: NextRequest) => string | undefined) {
   return async function proxy(request: NextRequest, event: NextFetchEvent) {
     if (isLocalDevAuthBypass() || !isWorkOSConfigured()) {
       return NextResponse.next();
@@ -29,8 +29,9 @@ export function makeAuthProxy() {
 
     const response =
       (await authkitProxy({
-        redirectUri:
-          process.env.NEXT_PUBLIC_WORKOS_REDIRECT_URI || `${request.nextUrl.origin}/callback`,
+        redirectUri: getRedirectUri?.(request) ?? (
+          process.env.NEXT_PUBLIC_WORKOS_REDIRECT_URI || `${request.nextUrl.origin}/callback`
+        ),
       })(request, event)) ?? NextResponse.next();
 
     // Sync the hint with the session cookie. Only touch Set-Cookie on

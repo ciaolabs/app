@@ -3,6 +3,7 @@ import { type NextRequest } from "next/server";
 import { redirect } from "next/navigation";
 
 import { isWorkOSConfigured } from "@/lib/auth";
+import { pagesCallbackUri } from "@/lib/platform-fallback";
 
 function missingAuthConfigResponse(origin: string) {
   const redirectUri = `${origin}/callback`;
@@ -90,7 +91,9 @@ export const GET = async (request: NextRequest) => {
   }
 
   const redirectUri =
-    process.env.NEXT_PUBLIC_WORKOS_REDIRECT_URI ?? `${request.nextUrl.origin}/callback`;
+    pagesCallbackUri(request) ??
+    process.env.NEXT_PUBLIC_WORKOS_REDIRECT_URI ??
+    `${request.nextUrl.origin}/callback`;
   // authkit-nextjs v4 renamed this option to `returnTo` (it Omit-s
   // `returnPathname`, so passing the old name is silently dropped).
   const returnTo = sanitizeReturnPathname(request.nextUrl.searchParams.get("next"));

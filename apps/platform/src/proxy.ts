@@ -1,6 +1,8 @@
 import { makeAuthProxy } from "@ciaobang/auth/proxy";
 
-export default makeAuthProxy();
+import { pagesCallbackUri } from "@/lib/platform-fallback";
+
+export default makeAuthProxy(pagesCallbackUri);
 
 export const config = {
   matcher: [

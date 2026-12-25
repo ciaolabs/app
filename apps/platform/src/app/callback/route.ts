@@ -1,8 +1,10 @@
 import { handleAuth } from "@workos-inc/authkit-nextjs";
+import type { NextRequest } from "next/server";
 
+import { pagesCallbackUri, platformPagesOrigin } from "@/lib/platform-fallback";
 import { routes } from "@/lib/routes";
 
-export const GET = handleAuth({
+const options: NonNullable<Parameters<typeof handleAuth>[0]> = {
   returnPathname: routes.surveys,
   onError: ({ error }) => {
     const message = error instanceof Error ? error.message : String(error);
@@ -12,4 +14,10 @@ export const GET = handleAuth({
       { status: 500, headers: { "Content-Type": "application/json" } },
     );
   },
-});
+};
+
+const handlePrimaryCallback = handleAuth(options);
+const handlePagesCallback = handleAuth({ ...options, baseURL: platformPagesOrigin });
+
+export const GET = (request: NextRequest) =>
+  pagesCallbackUri(request) ? handlePagesCallback(request) : handlePrimaryCallback(request);
