@@ -19,6 +19,7 @@ const uncutSans = localFont({
 const monoFont = Space_Mono({
   variable: "--font-mono",
   subsets: ["latin"],
+  preload: false,
   weight: ["400", "700"],
   display: "swap",
 });
