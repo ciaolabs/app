@@ -149,7 +149,9 @@ export function LandingFooter() {
                 />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/ciao-text.png"
+                  src="/ciao-wordmark-v1.webp"
+                  width={200}
+                  height={91}
                   alt="Ciao!"
                   className="h-8 w-auto lg:h-14"
                   style={{ filter: theme === "dark" ? "invert(1)" : "none" }}

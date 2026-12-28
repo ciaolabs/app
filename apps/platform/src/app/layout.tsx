@@ -12,13 +12,15 @@ import "./globals.css";
 
 const uncutSans = localFont({
   src: "../fonts/UncutSans-Variable.woff2",
-  variable: "--font-body",
+  variable: "--font-uncut-full",
+  preload: false,
   display: "swap",
 });
 
 const monoFont = Space_Mono({
   variable: "--font-mono",
   subsets: ["latin"],
+  preload: false,
   weight: ["400", "700"],
   display: "swap",
 });

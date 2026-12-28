@@ -7,6 +7,7 @@ type SerendipityOgl = {
   initialize: (host: HTMLElement) => void;
   dispose: () => void;
   program: {
+    gl: { renderer: { dpr: number } };
     uniforms: {
       uSpeed: SerendipityUniform;
       uScale: SerendipityUniform;
@@ -182,6 +183,10 @@ export function AnimatedGradientBackdrop({ className }: { className?: string }) 
         const lib = window.serendipity_ogl;
         if (!lib) return;
         try {
+          // Only the diffuse cloud shader is rasterized at quarter resolution.
+          // CSS sizes the canvas, and text, grain and dots stay full resolution.
+          // OGL uses the same ratio on subsequent viewport resizes.
+          lib.program.gl.renderer.dpr = 0.25;
           lib.initialize(host);
           applyPreset(lib, presetForTheme());
         } catch (err) {

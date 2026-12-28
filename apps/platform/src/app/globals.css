@@ -212,7 +212,17 @@ html[data-theme="light"] {
   color-scheme: light;
 }
 
+/* The full variable face remains available for multilingual content. */
+@font-face {
+  font-family: "Uncut Latin";
+  src: url("/uncut-latin-v1.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 300 700;
+  unicode-range: U+0020-007E, U+00A0, U+00A9, U+00B7, U+2010-2027, U+2039-203A, U+20AC, U+2122, U+2190-2199, U+2212;
+}
+
 body {
+  --font-body: "Uncut Latin", var(--font-uncut-full);
   background: var(--frame-color);
   overflow-x: clip;
   color: var(--foreground);
@@ -431,6 +441,7 @@ html[data-theme="dark"] .hero-blob-4 {
   right: 0;
   aspect-ratio: 1684 / 896;
   background-image: url("/hero-sun-light.jpg");
+  background-image: image-set(url("/hero-sun-light.avif") type("image/avif"), url("/hero-sun-light.jpg"));
   background-size: 100% 100%;
   background-repeat: no-repeat;
   -webkit-mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
@@ -447,6 +458,7 @@ html[data-theme="dark"] .hero-blob-4 {
   right: 0;
   height: 300px;
   background-image: url("/hero-sun-bottom.jpg");
+  background-image: image-set(url("/hero-sun-bottom.avif") type("image/avif"), url("/hero-sun-bottom.jpg"));
   background-size: 100% auto;
   background-position: center bottom;
   background-repeat: no-repeat;
@@ -467,15 +479,34 @@ html[data-theme="dark"] .hero-sun {
 
 html[data-theme="dark"] .hero-sun::before {
   background-image: url("/hero-sun-dark.jpg");
+  background-image: image-set(url("/hero-sun-dark.avif") type("image/avif"), url("/hero-sun-dark.jpg"));
 }
 
 .connector-blob {
   background-image: url("/connector-blob.png");
+  background-image: image-set(url("/connector-blob.avif") type("image/avif"), url("/connector-blob.png"));
   background-size: 100% auto;
   background-position: center;
   background-repeat: no-repeat;
   mix-blend-mode: multiply;
   opacity: 0.85;
+}
+
+/* The artwork scales to the panel width. Keep the original format as
+   fallback for browsers without AVIF or typed image-set support. */
+@media (max-width: 640px) {
+  .hero-sun::before {
+    background-image: image-set(url("/hero-sun-light-sm.avif") type("image/avif"), url("/hero-sun-light.jpg"));
+  }
+  .hero-sun::after {
+    background-image: image-set(url("/hero-sun-bottom-sm.avif") type("image/avif"), url("/hero-sun-bottom.jpg"));
+  }
+  html[data-theme="dark"] .hero-sun::before {
+    background-image: image-set(url("/hero-sun-dark-sm.avif") type("image/avif"), url("/hero-sun-dark.jpg"));
+  }
+  .connector-blob {
+    background-image: image-set(url("/connector-blob-sm.avif") type("image/avif"), url("/connector-blob.png"));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -529,7 +560,7 @@ html[data-theme="dark"] .connector-blob {
   pointer-events: none;
   opacity: 0.04;
   mix-blend-mode: multiply;
-  background-image: url("/noise.png");
+  background-image: url("/grain-v1.webp");
   background-size: 120px 120px;
   background-repeat: repeat;
 }
@@ -574,7 +605,7 @@ html[data-theme="dark"] .interactive-dot-background::before {
     var(--dot-hot-lilac),
     var(--dot-hot-coral)
   );
-  animation: dot-spin 16s linear infinite;
+  animation: dot-spin 16s linear infinite paused;
   filter: saturate(1.45) contrast(1.12);
   clip-path: var(--dot-clip-shape, circle(1.5rem at var(--dot-pointer-x) var(--dot-pointer-y)));
   mask-image: radial-gradient(circle, black var(--dot-hot-size), transparent var(--dot-hot-edge));
@@ -591,6 +622,7 @@ html[data-theme="dark"] .interactive-dot-background::before {
 
 .interactive-dot-background[data-pointer="active"]::after {
   opacity: var(--dot-hot-opacity);
+  animation-play-state: running;
 }
 
 .app-glow {

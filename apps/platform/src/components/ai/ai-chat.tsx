@@ -169,10 +169,9 @@ function useNearBottom(threshold = 100) {
   return nearBottom;
 }
 
-export function AiSearchBar() {
-  const [expanded, setExpanded] = useState(false);
+export function AiSearchBar({ initialInput }: { initialInput: string }) {
+  const [expanded, setExpanded] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const nearBottom = useNearBottom(150);
@@ -209,12 +208,8 @@ export function AiSearchBar() {
   );
 
   const chat = useChat({ transport });
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(initialInput);
   const isLoading = chat.status === "submitted" || chat.status === "streaming";
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     if (expanded && !settings.isReady) {
@@ -251,6 +246,15 @@ export function AiSearchBar() {
     [isLoading, expanded, chat],
   );
 
+  // The collapsed input may have submitted before the assist chunk arrived.
+  // Consume the prompt once, including when effects replay in Strict Mode.
+  const pendingInput = useRef(initialInput);
+  useEffect(() => {
+    const text = pendingInput.current;
+    pendingInput.current = "";
+    if (text.trim()) handleSubmit(text);
+  }, [handleSubmit]);
+
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key === "i") {
@@ -269,8 +273,6 @@ export function AiSearchBar() {
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [expanded]);
-
-  if (!mounted) return null;
 
   return createPortal(
     <div
